@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ultra Snaks</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body { font-family:'Inter',sans-serif; margin:0; overflow-x:hidden; background:#87CEEB; position:relative;}
+.btn-primary{background:linear-gradient(135deg,#FF6F61,#FF9A8B);color:white;font-weight:600;transition:transform 0.2s,box-shadow 0.2s,background 0.3s;}
+.btn-primary:hover{transform:scale(1.05);box-shadow:0 6px 15px rgba(255,111,97,0.4);background:linear-gradient(135deg,#FF4C3B,#FF7F70);}
+.product-card{background:#fff;border-radius:1rem;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.08);transition:transform 0.3s,box-shadow 0.3s,opacity 0.5s;opacity:0;transform:translateY(20px);}
+.product-card.visible{opacity:1;transform:translateY(0);}
+.product-card:hover{transform:translateY(-6px);box-shadow:0 10px 20px rgba(0,0,0,0.12);}
+.fly-to-cart{position:absolute;transition:all 0.7s ease;z-index:1000;border-radius:0.5rem;box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+#logo {text-align:center;font-size:2.5rem;margin-top:1rem;animation:jump 1s infinite alternate;cursor:pointer;}
+@keyframes jump{0%{transform:translateY(0);}100%{transform:translateY(-10px);}}
+#cart-btn{position:fixed;top:20px;right:20px;font-size:2rem;cursor:pointer;z-index:50;transition:transform 0.3s;}
+#cart-btn:hover{transform:scale(1.2);}
+.sky {position:fixed;top:0;left:0;width:100%;height:100%;z-index:-10;overflow:hidden;}
+.cloud {position:absolute;background:rgba(255,255,255,0.7);border-radius:50%;opacity:0.6;animation:moveCloud linear infinite;}
+@keyframes moveCloud{0%{transform:translateX(-200px);}100%{transform:translateX(110vw);}}
+.sparkle {position:absolute;width:5px;height:5px;background:white;border-radius:50%;opacity:0.8;animation:sparkleAnim 4s infinite;}
+@keyframes sparkleAnim{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-20px) scale(1.5);opacity:0.4;}}
+.modal-enter{opacity:0;transform:scale(0.95);}
+.modal-enter-active{opacity:1;transform:scale(1);transition:all 0.35s ease;}
+.modal-exit{opacity:1;transform:scale(1);}
+.modal-exit-active{opacity:0;transform:scale(0.95);transition:all 0.2s ease;}
+.modal-content{border-radius:1rem;padding:2rem;max-width:28rem;width:100%;box-shadow:0 8px 20px rgba(0,0,0,0.1);background:#fff;}
+.request-input{border:1px solid #ccc;padding:0.25rem 0.5rem;border-radius:0.5rem;}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="sky">
+  <div class="cloud" style="width:150px;height:80px;top:50px;animation-duration:60s;"></div>
+  <div class="cloud" style="width:200px;height:100px;top:120px;animation-duration:80s;"></div>
+  <div class="cloud" style="width:100px;height:50px;top:200px;animation-duration:50s;"></div>
+  <div class="sparkle" style="top:150px;left:50px;"></div>
+  <div class="sparkle" style="top:300px;left:200px;"></div>
+  <div class="sparkle" style="top:250px;left:400px;"></div>
+</div>
+
+<!-- Logo -->
+<div id="logo">🛍️ Ultra Snaks</div>
+
+<main class="max-w-6xl mx-auto p-6">
+  <div id="product-list" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+</main>
+
+<!-- Cart Modal -->
+<div id="cart-modal" class="fixed inset-0 bg-black/40 hidden flex items-center justify-center z-50">
+  <div class="modal-content relative transform modal-enter">
+    <button id="close-cart" class="absolute top-2 right-2 text-gray-500 hover:text-gray-800 text-xl">&times;</button>
+    <h2 class="text-xl font-bold mb-4">Your Cart</h2>
+    <div id="cart-items" class="space-y-2 max-h-60 overflow-y-auto"></div>
+    <p class="font-semibold mt-4">Total: <span id="cart-total">$0.00</span></p>
+    <button id="checkout-btn" class="mt-4 w-full btn-primary py-2 rounded">Proceed to Checkout</button>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div id="checkout-modal" class="fixed inset-0 bg-black/40 hidden flex items-center justify-center z-50">
+  <div class="modal-content relative transform modal-enter">
+    <button id="cancel-checkout" class="absolute top-2 right-2 text-gray-500 hover:text-gray-800 text-xl">&times;</button>
+    <h2 class="text-xl font-bold mb-4">Checkout</h2>
+    <div id="checkout-items" class="space-y-2 max-h-48 overflow-y-auto mb-4"></div>
+    <p class="font-semibold">Total: <span id="checkout-total">$0.00</span></p>
+    <input id="customer-email" type="email" placeholder="Enter your email (optional)" class="border w-full p-2 rounded mt-3">
+    <button id="confirm-checkout" class="mt-4 w-full btn-primary py-2 rounded">Pay with PayPal</button>
+  </div>
+</div>
+
+<!-- Cart Button -->
+<div id="cart-btn">🛒</div>
+
+<script>
+// --- PRODUCTS ARRAY ---
+let products = [
+  {name:'Choco Cookies', price:3.5, description:'Delicious chocolate cookies', image:'https://i.imgur.com/8Km9tLL.jpg'},
+  {name:'Strawberry Candy', price:2.0, description:'Sweet strawberry candy', image:'https://i.imgur.com/2QZ4t2F.jpg'},
+  {name:'Soda Drink', price:1.5, description:'Refreshing soda', image:'https://i.imgur.com/QXjBqOK.jpg'},
+  {name:'Potato Chips', price:2.5, description:'Crispy potato chips', image:'https://i.imgur.com/8JQfZ3N.jpg'}
+];
+
+let cart = JSON.parse(localStorage.getItem('cart')||'[]');
+
+// --- ELEMENTS ---
+const productList = document.getElementById('product-list');
+const cartBtn = document.getElementById('cart-btn');
+const cartModal = document.getElementById('cart-modal');
+const closeCart = document.getElementById('close-cart');
+const cartItemsContainer = document.getElementById('cart-items');
+const cartTotal = document.getElementById('cart-total');
+const checkoutModal = document.getElementById('checkout-modal');
+const checkoutItems = document.getElementById('checkout-items');
+const checkoutTotal = document.getElementById('checkout-total');
+const cancelCheckout = document.getElementById('cancel-checkout');
+const confirmCheckout = document.getElementById('confirm-checkout');
+
+// --- RENDER PRODUCTS ---
+function renderProducts(){
+  productList.innerHTML='';
+  products.forEach(p=>{
+    const div=document.createElement('div');
+    div.className='product-card p-4 flex flex-col';
+    div.innerHTML=`
+      <img src="${p.image}" alt="${p.name}" class="w-full h-40 object-cover rounded mb-2">
+      <h3 class="text-lg font-semibold">${p.name}</h3>
+      <p class="text-gray-700 font-medium mb-2">$${p.price}</p>
+      <p class="text-gray-500 text-sm mb-2">${p.description}</p>
+      <input type="text" placeholder="Special request (e.g. no onions)" class="request-input mb-2 w-full">
+      <button class="btn-primary add-to-cart">Add to Cart</button>
+    `;
+    productList.appendChild(div);
+
+    const observer = new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting) entry.target.classList.add('visible');});},{threshold:0.1});
+    observer.observe(div);
+
+    div.querySelector('.add-to-cart').addEventListener('click', e=>{
+      const requestText = div.querySelector('.request-input').value.trim();
+      const exists = cart.find(item=>item.name===p.name && item.request===requestText);
+      if(exists) exists.quantity++;
+      else cart.push({...p, quantity:1, request: requestText});
+      flyToCartAnimation(e.target, cartBtn);
+      updateCart();
+    });
+  });
+}
+
+// --- FLY TO CART ---
+function flyToCartAnimation(button, cartBtn){
+  const img = button.parentElement.querySelector('img');
+  const flyImg = img.cloneNode(true);
+  const rect = img.getBoundingClientRect();
+  flyImg.style.position='fixed';
+  flyImg.style.left=rect.left+'px';
+  flyImg.style.top=rect.top+'px';
+  flyImg.style.width=rect.width+'px';
+  flyImg.style.height=rect.height+'px';
+  flyImg.classList.add('fly-to-cart');
+  document.body.appendChild(flyImg);
+  const cartRect = cartBtn.getBoundingClientRect();
+  setTimeout(()=>{
+    flyImg.style.left=cartRect.left+'px';
+    flyImg.style.top=cartRect.top+'px';
+    flyImg.style.width='40px';
+    flyImg.style.height='40px';
+    flyImg.style.opacity='0.5';
+  },10);
+  setTimeout(()=>{flyImg.remove();},700);
+}
+
+// --- CART MANAGEMENT ---
+function updateCart(){
+  cartItemsContainer.innerHTML='';
+  let total=0;
+  cart.forEach((item,idx)=>{
+    total+=parseFloat(item.price)*item.quantity;
+    const div=document.createElement('div');
+    div.className='flex justify-between items-center border-b py-1';
+    div.innerHTML=`
+      <span>${item.name}${item.request ? ' ('+item.request+')' : ''} x${item.quantity} - $${(item.price*item.quantity).toFixed(2)}</span>
+      <div class="flex gap-1">
+        <button class="px-2 bg-gray-200 rounded decrease">-</button>
+        <button class="px-2 bg-gray-200 rounded increase">+</button>
+        <button class="px-2 bg-red-600 text-white rounded remove">&times;</button>
+      </div>
+    `;
+    cartItemsContainer.appendChild(div);
+    div.querySelector('.increase').addEventListener('click',()=>{item.quantity++; updateCart();});
+    div.querySelector('.decrease').addEventListener('click',()=>{if(item.quantity>1)item.quantity--; else cart.splice(idx,1);updateCart();});
+    div.querySelector('.remove').addEventListener('click',()=>{cart.splice(idx,1);updateCart();});
+  });
+  cartTotal.textContent=`$${total.toFixed(2)}`;
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+// --- CART MODAL ---
+cartBtn.addEventListener('click', ()=>{
+  cartModal.classList.remove('hidden');
+  setTimeout(()=>cartModal.querySelector('div').classList.replace('modal-enter','modal-enter-active'),10);
+});
+closeCart.addEventListener('click', ()=>{
+  cartModal.querySelector('div').classList.replace('modal-enter-active','modal-exit-active');
+  setTimeout(()=>cartModal.classList.add('hidden'),200);
+});
+
+// --- CHECKOUT ---
+document.getElementById('checkout-btn').addEventListener('click', ()=>{
+  if(!cart.length){alert('Cart empty!'); return;}
+  checkoutItems.innerHTML='';
+  let total=0;
+  cart.forEach(item=>{
+    total+=parseFloat(item.price)*item.quantity;
+    const div=document.createElement('div');
+    div.textContent=`${item.name}${item.request ? ' ('+item.request+')' : ''} x${item.quantity} - $${(item.price*item.quantity).toFixed(2)}`;
+    checkoutItems.appendChild(div);
+  });
+  checkoutTotal.textContent=`$${total.toFixed(2)}`;
+  cartModal.classList.add('hidden'); checkoutModal.classList.remove('hidden');
+  setTimeout(()=>checkoutModal.querySelector('div').classList.replace('modal-enter','modal-enter-active'),10);
+});
+cancelCheckout.addEventListener('click', ()=>{
+  checkoutModal.querySelector('div').classList.replace('modal-enter-active','modal-exit-active');
+  setTimeout(()=>checkoutModal.classList.add('hidden'),200);
+});
+confirmCheckout.addEventListener('click', ()=>{
+  let total=0; cart.forEach(i=>total+=parseFloat(i.price)*i.quantity);
+  window.open(`https://www.paypal.com/paypalme/TruongLe353/${total.toFixed(2)}`,'_blank');
+  cart=[]; updateCart(); checkoutModal.classList.add('hidden');
+});
+
+// --- INITIAL RENDER ---
+renderProducts();
+updateCart();
+</script>
+
+</body>
+</html>
